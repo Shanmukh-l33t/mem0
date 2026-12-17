@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/self-hosted/empty-state";
 import { api } from "@/utils/api";
 import { REQUEST_ENDPOINTS } from "@/utils/api-endpoints";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { ApiRequestLog } from "@/types/api";
+import { ApiRequestLog, ApiRequestStats } from "@/types/api";
 
 type RequestLog = {
   id: string;
@@ -100,18 +100,21 @@ export default function RequestsPage() {
     { errorToast: "Failed to load request logs", initialData: [] },
   );
 
-  const totalRequests = logs.length;
-  const successfulRequests = logs.filter((log) => log.statusCode < 400).length;
+  const { data: stats, refetch: refetchStats } = useApiQuery<ApiRequestStats>(
+    async () => {
+      const res = await api.get<ApiRequestStats>(REQUEST_ENDPOINTS.STATS);
+      return res.data;
+    },
+    { errorToast: "Failed to load request statistics" },
+  );
+
+  const totalRequests = stats?.total_requests ?? 0;
   const successRate =
-    totalRequests > 0
-      ? Math.round((successfulRequests / totalRequests) * 100)
+    totalRequests > 0 && stats
+      ? Math.round((stats.successful_requests / totalRequests) * 100)
       : 0;
   const averageLatency =
-    totalRequests > 0
-      ? Math.round(
-          logs.reduce((sum, log) => sum + log.latencyMs, 0) / totalRequests,
-        )
-      : 0;
+    totalRequests > 0 ? Math.round(stats?.average_latency_ms ?? 0) : 0;
 
   const columns = [
     {
@@ -188,6 +191,7 @@ export default function RequestsPage() {
           onClick={() => {
             setPage(0);
             void refetch();
+            void refetchStats();
           }}
           disabled={isLoading}
         >

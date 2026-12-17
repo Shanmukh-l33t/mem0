@@ -33,6 +33,12 @@ export interface ApiRequestLog {
   auth_type: string;
 }
 
+export interface ApiRequestStats {
+  total_requests: number;
+  successful_requests: number;
+  average_latency_ms: number;
+}
+
 export type EntityType = "user" | "agent" | "run";
 
 export interface Entity {
