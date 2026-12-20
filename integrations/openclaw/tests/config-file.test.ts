@@ -113,6 +113,23 @@ describe("readPluginAuth", () => {
     expect(auth.userId).toBe("user-snake");
   });
 
+  it("ignores a SecretRef object for apiKey instead of returning it as a string", () => {
+    setConfigFile({
+      plugins: {
+        entries: {
+          "openclaw-mem0": {
+            enabled: true,
+            config: {
+              apiKey: { source: "env", provider: "default", id: "MEM0_API_KEY" },
+            },
+          },
+        },
+      },
+    });
+
+    expect(readPluginAuth().apiKey).toBeUndefined();
+  });
+
   it("throws error when JSON is invalid (prevents config destruction)", () => {
     mockExists.mockReturnValue(true);
     mockReadText.mockReturnValue("not valid json {{{");

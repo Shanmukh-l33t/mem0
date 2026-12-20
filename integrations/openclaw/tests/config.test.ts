@@ -16,6 +16,20 @@ describe("plugin manifest", () => {
     const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url), "utf8"));
     expect(manifest.version).toBe(packageJson.version);
   });
+
+  it("declares apiKey as a secret input path", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url), "utf8"));
+    expect(manifest.configContracts?.secretInputs?.paths).toContainEqual({
+      path: "apiKey",
+      expected: "string",
+      ownerKind: "capability",
+    });
+  });
+
+  it("accepts a string or SecretRef object for apiKey", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../openclaw.plugin.json", import.meta.url), "utf8"));
+    expect(manifest.configSchema.properties.apiKey.type).toEqual(["string", "object"]);
+  });
 });
 
 // ---------------------------------------------------------------------------
