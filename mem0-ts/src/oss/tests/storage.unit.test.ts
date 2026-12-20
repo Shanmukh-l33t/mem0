@@ -207,6 +207,45 @@ describe("MemoryHistoryManager", () => {
     expect(history).toHaveLength(100);
   });
 
+  test("getHistory orders same-created_at updates by updated_at", async () => {
+    await mgr.addHistory("mem1", null, "v0", "ADD", "2026-01-01T00:00:00Z");
+    await mgr.addHistory(
+      "mem1",
+      "v0",
+      "v1",
+      "UPDATE",
+      "2026-01-01T00:00:00Z",
+      "2026-01-01T00:00:01Z",
+    );
+    await mgr.addHistory(
+      "mem1",
+      "v1",
+      "v2",
+      "UPDATE",
+      "2026-01-01T00:00:00Z",
+      "2026-01-01T00:00:02Z",
+    );
+    const history = await mgr.getHistory("mem1");
+    expect(history.map((entry) => entry.new_value)).toEqual(["v2", "v1", "v0"]);
+  });
+
+  test("getHistory keeps the newest entries at the 100-entry cap on ties", async () => {
+    for (let i = 0; i <= 101; i++) {
+      await mgr.addHistory(
+        "mem1",
+        null,
+        `entry-${i}`,
+        "ADD",
+        "2026-01-01T00:00:00Z",
+        "2026-01-01T00:00:00Z",
+      );
+    }
+    const history = await mgr.getHistory("mem1");
+    expect(history).toHaveLength(100);
+    expect(history[0].new_value).toBe("entry-101");
+    expect(history[99].new_value).toBe("entry-2");
+  });
+
   test("reset clears all entries", async () => {
     await mgr.addHistory("mem1", null, "data", "ADD");
     await mgr.addHistory("mem2", null, "data", "ADD");

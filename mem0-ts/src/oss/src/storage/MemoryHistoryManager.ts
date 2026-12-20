@@ -38,13 +38,18 @@ export class MemoryHistoryManager implements HistoryManager {
   }
 
   async getHistory(memoryId: string): Promise<any[]> {
-    return Array.from(this.memoryStore.values())
-      .filter((entry) => entry.memory_id === memoryId)
-      .sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-      )
-      .slice(0, 100);
+    return (
+      Array.from(this.memoryStore.values())
+        .filter((entry) => entry.memory_id === memoryId)
+        // Reverse before the stable sort so newer inserts win timestamp ties.
+        .reverse()
+        .sort(
+          (a, b) =>
+            new Date(b.updated_at ?? b.created_at).getTime() -
+            new Date(a.updated_at ?? a.created_at).getTime(),
+        )
+        .slice(0, 100)
+    );
   }
 
   async reset(): Promise<void> {

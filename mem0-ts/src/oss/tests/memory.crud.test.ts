@@ -909,3 +909,48 @@ describe("Memory - history()", () => {
     expect(history).toHaveLength(0);
   });
 });
+
+describe("Memory - history() ordering and cap", () => {
+  test.each(["memory", "sqlite"])(
+    "%s history retains the latest edit",
+    async (provider) => {
+      const mem = new Memory({
+        embedder: { provider: "openai", config: { apiKey: "test" } },
+        llm: { provider: "openai", config: { apiKey: "test" } },
+        vectorStore: {
+          provider: "memory",
+          config: {
+            dimension: 1536,
+            dbPath: ":memory:",
+            collectionName: "history",
+          },
+        },
+        historyStore: { provider, config: { historyDbPath: ":memory:" } },
+      });
+
+      try {
+        const add = await mem.add("v0", { userId: "u1", infer: false });
+        const id = add.results[0].id;
+        for (let n = 1; n <= 101; n++) {
+          await mem.update(id, "v" + n);
+          if (n === 2) {
+            const rows = await mem.history(id);
+            expect(rows.map((row) => row.new_value)).toEqual([
+              "v2",
+              "v1",
+              "v0",
+            ]);
+          }
+        }
+        const rows = await mem.history(id);
+        expect(rows[0].new_value).toBe("v101");
+        expect(rows.some((row) => row.new_value === "v101")).toBe(true);
+        if (provider === "memory") {
+          expect(rows).toHaveLength(100);
+        }
+      } finally {
+        await mem.close();
+      }
+    },
+  );
+});
