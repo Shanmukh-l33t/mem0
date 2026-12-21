@@ -55,7 +55,7 @@ async function main(memory = false) {
   }
 
   const response = await openAIClient.responses.create({
-    model: "gpt-4o",
+    model: "gpt-6-luna",
     tools: [{ type: "web_search_preview" }, tool],
     input: `${getMemoryString(relevantMemories)}\n${input}`,
   });
